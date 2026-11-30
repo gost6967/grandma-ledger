@@ -302,7 +302,7 @@ const monthRange = () => { const {y,m}=st.ym; const n=m===12?{y:y+1,m:1}:{y,m:m+
 
 function client(key){
   return supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-    global:{ headers:{ "x-family-key": key } },
+    global:{ headers:{ "x-family-key": "b64:" + btoa(String.fromCharCode(...new TextEncoder().encode(key))) } },
     auth:{ persistSession:false, autoRefreshToken:false },
   });
 }

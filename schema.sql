@@ -10,6 +10,7 @@ create table if not exists private.config (
 );
 
 -- 요청 헤더 x-family-key 가 가족 비밀번호와 같을 때만 true
+-- (브라우저 헤더에는 한글을 못 넣어서 페이지는 "b64:" + base64(UTF-8) 로 보냄)
 create or replace function private.family_ok()
 returns boolean
 language sql
@@ -17,11 +18,15 @@ stable
 security definer
 set search_path = ''
 as $$
+  with h as (
+    select coalesce(current_setting('request.headers', true)::json ->> 'x-family-key', '') as v
+  )
   select exists (
-    select 1 from private.config c
-    where c.key = coalesce(
-      (current_setting('request.headers', true)::json ->> 'x-family-key'), ''
-    )
+    select 1 from private.config c, h
+    where c.key = case
+      when h.v like 'b64:%' then convert_from(decode(substr(h.v, 5), 'base64'), 'UTF8')
+      else h.v
+    end
   );
 $$;
 
