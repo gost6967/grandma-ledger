@@ -224,6 +224,7 @@ section.card{background:var(--card);border-radius:16px;box-shadow:var(--shadow);
     <div class="field">
       <label for="fItem">무엇을 샀나요</label>
       <input class="inp" id="fItem" maxlength="100" placeholder="예: 성인용 기저귀, 영양제, 반찬" autocomplete="off" enterkeyhint="done">
+      <div class="quick" id="itemQuick"></div>
     </div>
     <div class="field">
       <label for="fDate">날짜</label>
@@ -443,6 +444,8 @@ async function toggleSettle(t,done){
 $("#payerSeg").append(...PEOPLE.map(p=>el("button",{type:"button","data-name":p.name,"aria-pressed":"false",style:pcVars(p.name),onclick:()=>setPayer(p.name)},p.name)));
 $("#quick").append(...[10000,30000,50000,100000].map(v=>el("button",{type:"button",onclick:()=>{ setAmt(getAmt()+v); }},`+${v/10000}만`)),
   el("button",{type:"button",onclick:()=>setAmt(0)},"지우기"));
+const ITEM_PRESETS = ["쿠팡","택시","외식"];
+$("#itemQuick").append(...ITEM_PRESETS.map(v=>el("button",{type:"button",onclick:()=>{ $("#fItem").value=v; $("#fItem").focus(); }},v)));
 function setPayer(n){ st.payer=n; document.querySelectorAll("#payerSeg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.name===n))); }
 const getAmt=()=>parseInt($("#fAmount").value.replace(/[^\d]/g,""),10)||0;
 const setAmt=v=>{ $("#fAmount").value = v? v.toLocaleString("ko-KR") : ""; };
