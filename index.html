@@ -7,6 +7,10 @@
 <meta name="color-scheme" content="light only">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="할머니 장부">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
 <title>할머니 장부</title>
 <script>
 /* 카카오톡 인앱 브라우저에서 열리면 기본 브라우저(사파리·크롬)로 넘기기 */
@@ -201,6 +205,14 @@ textarea.inp{height:auto;min-height:110px;padding:12px 14px;resize:vertical;line
 .gate{min-height:80dvh;display:flex;flex-direction:column;justify-content:center;gap:14px;max-width:360px;margin:0 auto;width:100%}
 .gate h1{font-size:30px}
 .gate .btn{flex:0 0 52px}
+.install{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.install img{width:40px;height:40px;border-radius:10px;flex:none}
+.install .t{flex:1;min-width:0;font-size:14px;line-height:1.4}
+.install .t b{display:block;font-size:15px}
+.install .go{height:36px;padding:0 14px;border-radius:10px;border:0;background:var(--pine);color:var(--pine-ink);font-weight:600;flex:none}
+.install .x{width:32px;height:32px;border:0;background:none;color:var(--muted);font-size:20px;flex:none}
+.steps{margin:4px 0 8px;padding-left:22px;line-height:1.9}
+.steps .ic{display:inline-block;padding:0 6px;border-radius:6px;background:var(--bg);border:1px solid var(--line-strong);font-weight:600}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1}
 .skel{color:var(--muted);text-align:center;padding:30px 0;font-size:14px}
@@ -259,6 +271,13 @@ textarea.inp{height:auto;min-height:110px;padding:12px 14px;resize:vertical;line
       <div class="row"><span>1인당 부담</span><span class="num" id="share">0원</span></div>
       <div class="row"><span>등록 건수</span><span class="num" id="count">0건</span></div>
     </div>
+
+    <section class="card install" id="installCard" hidden>
+      <img src="icons/icon-192.png" alt="">
+      <div class="t"><b>홈 화면에 추가</b>아이콘으로 바로 열기</div>
+      <button class="go" id="installGo">추가</button>
+      <button class="x" id="installX" aria-label="닫기">×</button>
+    </section>
 
     <section class="card">
       <div class="sh"><h2>가족 공지</h2><button class="linkbtn" id="noticeAdd">+ 쓰기</button></div>
@@ -346,6 +365,16 @@ textarea.inp{height:auto;min-height:110px;padding:12px 14px;resize:vertical;line
       <button class="btn ghost" id="nCancel">닫기</button>
       <button class="btn primary" id="nSave">저장</button>
     </div>
+  </div>
+</div>
+
+<!-- 홈 화면 추가 안내 -->
+<div class="sheet" id="iSheet" role="dialog" aria-modal="true" aria-labelledby="iTitle" hidden>
+  <div class="in">
+    <div class="grab"></div>
+    <h3 id="iTitle">홈 화면에 추가하기</h3>
+    <div id="iSteps"></div>
+    <div class="actions"><button class="btn primary" id="iClose">알겠어요</button></div>
   </div>
 </div>
 
@@ -761,6 +790,50 @@ window.addEventListener("pagehide",()=>ls.set(SEEN_STORE,new Date().toISOString(
 if(!ls.get(SEEN_STORE)) ls.set(SEEN_STORE,new Date().toISOString());
 
 renderHeader();
+/* ── 홈 화면에 추가 (앱처럼 아이콘으로 열기) ── */
+const INSTALL_STORE = "grandma-ledger-install-hidden";
+const isStandalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isAndroid = /Android/i.test(navigator.userAgent);
+const isIOS = !isAndroid && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+let installPrompt = null;
+
+function showInstallCard(){
+  if (isStandalone || ls.get(INSTALL_STORE)) return;
+  if (isIOS || isAndroid || installPrompt) $("#installCard").hidden = false;
+}
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; showInstallCard(); });
+addEventListener("appinstalled", () => { $("#installCard").hidden = true; ls.set(INSTALL_STORE, "1"); toast("홈 화면에 추가됐어요"); });
+
+$("#installGo").addEventListener("click", async () => {
+  if (installPrompt) {
+    installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    installPrompt = null;
+    if (outcome === "accepted") { $("#installCard").hidden = true; ls.set(INSTALL_STORE, "1"); }
+    return;
+  }
+  $("#iSteps").innerHTML = isIOS
+    ? `<ol class="steps">
+         <li>화면 아래(크롬은 위)의 <span class="ic">공유 ⬆︎</span> 버튼을 눌러요</li>
+         <li>목록을 내려서 <b>홈 화면에 추가</b>를 눌러요</li>
+         <li>오른쪽 위 <b>추가</b>를 누르면 끝!</li>
+       </ol>
+       <div class="note">카톡 안에서 열렸다면 먼저 사파리로 열어 주세요.</div>`
+    : `<ol class="steps">
+         <li>오른쪽 위 <span class="ic">⋮</span> 메뉴를 눌러요 (삼성 인터넷은 아래 <span class="ic">≡</span>)</li>
+         <li><b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 눌러요</li>
+         <li><b>추가</b>를 누르면 끝!</li>
+       </ol>`;
+  showSheet("#iSheet");
+});
+$("#iClose").addEventListener("click", closeSheet);
+$("#installX").addEventListener("click", () => { $("#installCard").hidden = true; ls.set(INSTALL_STORE, "1"); });
+showInstallCard();
+
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+
 boot();
 </script>
 </body>
