@@ -78,3 +78,32 @@ create policy "family all settlements" on public.settlements
 
 -- ▼ 가족 비밀번호 설정 (원하는 값으로 바꾸기)
 insert into private.config (key) values ('여기에-가족-비밀번호');
+
+-- 공지사항 + 지출별 댓글
+create table if not exists public.notices (
+  id uuid primary key default gen_random_uuid(),
+  author text not null check (author in ('민애', '민수', '은혜')),
+  body text not null check (char_length(body) between 1 and 500),
+  pinned boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.comments (
+  id uuid primary key default gen_random_uuid(),
+  expense_id uuid not null references public.expenses(id) on delete cascade,
+  author text not null check (author in ('민애', '민수', '은혜')),
+  body text not null check (char_length(body) between 1 and 300),
+  created_at timestamptz not null default now()
+);
+create index if not exists comments_expense_idx on public.comments (expense_id);
+
+alter table public.notices enable row level security;
+alter table public.comments enable row level security;
+
+create policy "family all notices" on public.notices
+  for all to anon, authenticated
+  using (private.family_ok()) with check (private.family_ok());
+
+create policy "family all comments" on public.comments
+  for all to anon, authenticated
+  using (private.family_ok()) with check (private.family_ok());
