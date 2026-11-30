@@ -1,7 +1,7 @@
 /* 할머니 장부 — 홈 화면 앱용 서비스 워커.
    페이지는 항상 네트워크에서 새로 받고, 끊겼을 때만 마지막 사본을 보여 줍니다.
    Supabase 데이터 요청은 건드리지 않습니다. */
-const CACHE = "grandma-ledger-v1";
+const CACHE = "grandma-ledger-v2";
 const SHELL = ["./", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", e => {
